@@ -1,0 +1,8 @@
+# debug / screenshot scratch artifacts
+_*.html
+_*.png
+_*.jpg
+
+# editor / OS
+.DS_Store
+Thumbs.db
