@@ -40,6 +40,40 @@
     overflow-x:clip; /* clip (not hidden) so the sticky nav keeps working */
   }
 
+  /* ============ LOADER ============ */
+  .loader{
+    position:fixed;inset:0;z-index:200;
+    background:var(--cream);
+    display:flex;align-items:center;justify-content:center;
+    transition:transform .75s cubic-bezier(.76,0,.24,1);
+  }
+  .loader.done{transform:translateY(-100%)}
+  body:has(.loader:not(.done)){overflow:hidden}
+  .loader-inner{width:min(340px,74vw);text-align:center}
+  .loader-logo{
+    font-family:var(--display);
+    font-size:clamp(1.5rem,5vw,2.3rem);
+    letter-spacing:.04em;color:var(--navy);
+    display:block;
+    animation:loaderPulse 1.4s ease-in-out infinite;
+  }
+  .loader-logo span{color:var(--blue)}
+  .loader-bar{
+    height:4px;margin:24px 0 12px;
+    background:rgba(63,74,126,.16);
+    border-radius:99px;overflow:hidden;
+  }
+  .loader-bar i{
+    display:block;height:100%;width:0;
+    background:var(--blue);border-radius:99px;
+    transition:width .3s ease;
+  }
+  .loader-pct{
+    font-size:.7rem;font-weight:700;
+    letter-spacing:.26em;color:var(--blue);
+  }
+  @keyframes loaderPulse{0%,100%{opacity:1}50%{opacity:.55}}
+
   /* ============ REVEAL ANIM (must precede component hovers so :hover wins) ============ */
   .reveal{opacity:0;transform:translateY(28px);transition:opacity .75s ease,transform .75s ease}
   .reveal.in{opacity:1;transform:none}
@@ -464,6 +498,17 @@
 </style>
 </head>
 <body>
+
+<!-- ================= LOADER ================= -->
+<div class="loader" id="loader">
+  <div class="loader-inner">
+    <span class="loader-logo">ADITHYAN <span>B</span></span>
+    <div class="loader-bar"><i id="loaderBar"></i></div>
+    <span class="loader-pct" id="loaderPct">0%</span>
+  </div>
+</div>
+<noscript><style>.loader{display:none}</style></noscript>
+
 <div class="page">
 
   <!-- ================= NAV ================= -->
@@ -686,11 +731,49 @@
 </div>
 
 <script>
-  // scroll-reveal
-  const io = new IntersectionObserver((entries) => {
-    entries.forEach(e => { if (e.isIntersecting) { e.target.classList.add('in'); io.unobserve(e.target); } });
-  }, { threshold: 0.12 });
-  document.querySelectorAll('.reveal').forEach(el => io.observe(el));
+  // scroll-reveal (started once the loader lifts, so the hero animates in)
+  function startReveals(){
+    const io = new IntersectionObserver((entries) => {
+      entries.forEach(e => { if (e.isIntersecting) { e.target.classList.add('in'); io.unobserve(e.target); } });
+    }, { threshold: 0.12 });
+    document.querySelectorAll('.reveal').forEach(el => io.observe(el));
+  }
+
+  // loading screen
+  const loader = document.getElementById('loader');
+  const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  if (!loader || reduceMotion) {
+    if (loader) loader.remove();
+    startReveals();
+  } else {
+    const bar = document.getElementById('loaderBar');
+    const pct = document.getElementById('loaderPct');
+    let p = 0, finished = false;
+
+    const tick = setInterval(() => {
+      p = Math.min(100, p + Math.random() * 16 + 6);
+      bar.style.width = p + '%';
+      pct.textContent = Math.round(p) + '%';
+      if (p >= 100) clearInterval(tick);
+    }, 110);
+
+    function finish(){
+      if (finished) return;
+      finished = true;
+      clearInterval(tick);
+      bar.style.width = '100%';
+      pct.textContent = '100%';
+      setTimeout(() => {
+        loader.classList.add('done');
+        startReveals();
+        setTimeout(() => loader.remove(), 800);
+      }, 250);
+    }
+
+    addEventListener('load', () => setTimeout(finish, 350));
+    setTimeout(finish, 4000); // safety net if load stalls
+  }
 
   // nav shadow
   const nav = document.querySelector('nav');
